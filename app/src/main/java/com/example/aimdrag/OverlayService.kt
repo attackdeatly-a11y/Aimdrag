@@ -48,22 +48,29 @@ class OverlayService : Service() {
             WindowManager.LayoutParams.TYPE_PHONE
             
         params = WindowManager.LayoutParams(160, 160, type,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE 
+            or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+            or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL, // Разрешает играть вокруг кнопки
             PixelFormat.TRANSLUCENT).apply { gravity = Gravity.START or Gravity.TOP; x=300; y=1200 }
             
         var ix=0; var iy=0; var tx=0f; var ty=0f
+        
         tv.setOnTouchListener { v, e ->
             when (e.action) {
                 MotionEvent.ACTION_DOWN -> { 
                     ix=params!!.x; iy=params!!.y; tx=e.rawX; ty=e.rawY
+                    // Выстрел делаем сразу
                     DragAccessibilityService.instance?.tapAndDrag(e.rawX, e.rawY, dragPx, dragMs)
-                    false 
+                    true // true заставляет систему следить за пальцем дальше
                 }
                 MotionEvent.ACTION_MOVE -> { 
                     params!!.x=ix+(e.rawX-tx).toInt()
                     params!!.y=iy+(e.rawY-ty).toInt()
                     wm.updateViewLayout(v, params)
-                    false 
+                    true 
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    true 
                 }
                 else -> false
             }
